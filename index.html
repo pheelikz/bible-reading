@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bible Reading Accountability</title>
+  <meta name="theme-color" content="#2563eb" />
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Ubuntu, sans-serif;
+      background: #f6f7f9;
+      margin: 0;
+      padding: 16px;
+      color: #222;
+    }
+    h1 { text-align: center; margin-bottom: 4px; font-size: 1.6rem; }
+    .subtitle { text-align: center; color: #555; margin: 4px 0; font-size: 0.95rem; }
+    .stats { display: flex; justify-content: space-between; max-width: 640px; margin: 12px auto; gap: 10px; }
+    .stat { flex: 1; background: #fff; border-radius: 12px; padding: 12px; text-align: center; box-shadow: 0 6px 16px rgba(0,0,0,0.08); }
+    .stat strong { display: block; font-size: 1.3rem; color: #2563eb; }
+    .progress { max-width: 640px; margin: 12px auto 16px; background: #e5e7eb; border-radius: 999px; overflow: hidden; height: 14px; }
+    .progress-bar { height: 100%; width: 0%; background: #2563eb; transition: width 0.3s ease; }
+    .container { max-width: 640px; margin: 0 auto; background: #fff; border-radius: 16px; padding: 12px 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.08); }
+    .day { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-bottom: 1px solid #eee; }
+    .day:last-child { border-bottom: none; }
+    .day input { width: 20px; height: 20px; margin-top: 2px; }
+    .day.completed span { text-decoration: line-through; color: #9ca3af; }
+    .chapters { font-size: 0.85rem; color: #555; margin-top: 4px; }
+    .footer { text-align: center; margin: 16px 0 6px; font-size: 0.85rem; color: #666; }
+    @media (max-width: 480px) { h1 { font-size: 1.4rem; } .stat strong { font-size: 1.1rem; } }
+  </style>
+</head>
+<body>
+  <h1>📖 Bible Reading Accountability</h1>
+  <p class="subtitle">Finish by April 30</p>
+  <p class="subtitle"><strong>User:</strong> <span id="userName"></span></p>
+
+  <div class="stats">
+    <div class="stat"><strong id="completedCount">0</strong>Days Done</div>
+    <div class="stat"><strong id="streakCount">0</strong>Day Streak 🔥</div>
+  </div>
+
+  <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
+  <div class="container" id="days"></div>
+  <div class="footer">Chapter references only (NIV text not reproduced)</div>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const user = params.get('user') ? params.get('user').toLowerCase() : 'felix';
+    document.getElementById('userName').textContent = user.charAt(0).toUpperCase() + user.slice(1);
+
+    const plans = {
+      wumi: {
+        title: 'Genesis → Revelation',
+        chapters: {
+          1:'Genesis 1–5; Matthew 1–2',2:'Genesis 6–11; Matthew 3–4',3:'Genesis 12–17; Matthew 5–6',4:'Genesis 18–22; Matthew 7–8',5:'Genesis 23–27; Matthew 9–10',6:'Genesis 28–32; Matthew 11–12',7:'Genesis 33–37; Matthew 13–14',8:'Genesis 38–42; Matthew 15–16',9:'Genesis 43–47; Matthew 17–18',10:'Genesis 48–50; Matthew 19–20',11:'Exodus 1–5; Matthew 21–22',12:'Exodus 6–10; Matthew 23–24',13:'Exodus 11–15; Matthew 25–26',14:'Exodus 16–20; Matthew 27–28',15:'Exodus 21–25; Mark 1–2',16:'Exodus 26–30; Mark 3–4',17:'Exodus 31–35; Mark 5–6',18:'Exodus 36–40; Mark 7–8',19:'Leviticus 1–5; Mark 9–10',20:'Leviticus 6–10; Mark 11–12',21:'Leviticus 11–15; Mark 13–14',22:'Leviticus 16–20; Mark 15–16',23:'Leviticus 21–25; Luke 1–2',24:'Leviticus 26–27; Luke 3–4',25:'Numbers 1–4; Luke 5–6',26:'Numbers 5–8; Luke 7–8',27:'Numbers 9–12; Luke 9–10',28:'Numbers 13–16; Luke 11–12',29:'Numbers 17–20; Luke 13–14',30:'Numbers 21–25; Luke 15–16',31:'Numbers 26–29; Luke 17–18',32:'Numbers 30–33; Luke 19–20',33:'Numbers 34–36; Luke 21–22',34:'Deuteronomy 1–4; Luke 23–24',35:'Deuteronomy 5–8; John 1–2',36:'Deuteronomy 9–12; John 3–4',37:'Deuteronomy 13–16; John 5–6',38:'Deuteronomy 17–20; John 7–8',39:'Deuteronomy 21–24; John 9–10',40:'Deuteronomy 25–28; John 11–12',41:'Deuteronomy 29–32; John 13–14',42:'Deuteronomy 33–34; John 15–16',43:'Joshua 1–4; John 17–18',44:'Joshua 5–8; John 19–21',45:'Joshua 9–12; Acts 1–2',46:'Joshua 13–16; Acts 3–4',47:'Joshua 17–20; Acts 5–6',48:'Joshua 21–24; Acts 7–8',49:'Judges 1–4; Acts 9–10',50:'Judges 5–8; Acts 11–12',51:'Judges 9–12; Acts 13–14',52:'Judges 13–16; Acts 15–16',53:'Judges 17–21; Acts 17–18',54:'Ruth 1–4; Acts 19–20',55:'1 Samuel 1–4; Acts 21–22',56:'1 Samuel 5–8; Acts 23–24',57:'1 Samuel 9–12; Acts 25–26',58:'1 Samuel 13–16; Acts 27–28',59:'1 Samuel 17–20; Romans 1–2',60:'1 Samuel 21–24; Romans 3–4',61:'1 Samuel 25–28; Romans 5–6',62:'1 Samuel 29–31; Romans 7–8',63:'2 Samuel 1–4; Romans 9–10',64:'2 Samuel 5–8; Romans 11–12',65:'2 Samuel 9–12; Romans 13–14',66:'2 Samuel 13–16; Romans 15–16',67:'2 Samuel 17–20; 1 Corinthians 1–2',68:'2 Samuel 21–24; 1 Corinthians 3–4',69:'1 Kings 1–4; 1 Corinthians 5–6',70:'1 Kings 5–8; 1 Corinthians 7–8',71:'1 Kings 9–12; 1 Corinthians 9–10',72:'1 Kings 13–16; 1 Corinthians 11–12',73:'1 Kings 17–20; 1 Corinthians 13–14',74:'1 Kings 21–22; 1 Corinthians 15–16',75:'2 Kings 1–4; 2 Corinthians 1–2',76:'2 Kings 5–8; 2 Corinthians 3–4',77:'2 Kings 9–12; 2 Corinthians 5–6',78:'2 Kings 13–16; 2 Corinthians 7–8',79:'2 Kings 17–20; 2 Corinthians 9–10',80:'2 Kings 21–25; 2 Corinthians 11–13',81:'1 Chronicles 1–4; Galatians 1–2',82:'1 Chronicles 5–8; Galatians 3–4',83:'1 Chronicles 9–12; Galatians 5–6',84:'1 Chronicles 13–16; Ephesians 1–2',85:'1 Chronicles 17–20; Ephesians 3–4',86:'1 Chronicles 21–24; Ephesians 5–6',87:'1 Chronicles 25–29; Philippians 1–2',88:'2 Chronicles 1–4; Philippians 3–4',89:'2 Chronicles 5–9; Colossians 1–4',90:'2 Chronicles 10–13; 1 Thessalonians 1–5',91:'2 Chronicles 14–17; 2 Thessalonians 1–3',92:'2 Chronicles 18–21; 1 Timothy 1–6',93:'2 Chronicles 22–25; 2 Timothy 1–4',94:'2 Chronicles 26–29; Titus 1–3',95:'2 Chronicles 30–33; Philemon; Hebrews 1–2',96:'2 Chronicles 34–36; Hebrews 3–6',97:'Ezra 1–4; Hebrews 7–8',98:'Ezra 5–8; Hebrews 9–10',99:'Ezra 9–10; Hebrews 11–13',100:'Nehemiah 1–4; James 1–5',101:'Nehemiah 5–8; 1 Peter 1–5',102:'Nehemiah 9–13; 2 Peter 1–3',103:'Esther 1–5; 1 John 1–5',104:'Esther 6–10; 2 John; 3 John; Jude',105:'Job 1–5; Revelation 1–3',106:'Job 6–10; Revelation 4–6',107:'Job 11–15; Revelation 7–9',108:'Job 16–20; Revelation 10–12',109:'Job 21–25; Revelation 13–15',110:'Job 26–30; Revelation 16–18',111:'Job 31–35; Revelation 19–20',112:'Job 36–42; Revelation 21–22',113:'Psalms 1–10; Proverbs 1–3',114:'Psalms 11–20; Proverbs 4–6',115:'Psalms 21–30; Proverbs 7–9',116:'Psalms 31–40; Proverbs 10–12',117:'Psalms 41–50; Proverbs 13–15',118:'Psalms 51–75; Ecclesiastes 1–6',119:'Psalms 76–150; Ecclesiastes 7–12; Song of Songs'
+        }
+      },
+      felix: {
+        title: '1 Samuel 18 → Revelation (Balanced)',
+        chapters: {
+          1:'1 Samuel 18–20; Romans 1',2:'1 Samuel 21–23; Romans 2',3:'1 Samuel 24–26; Romans 3',4:'1 Samuel 27–31; Romans 4',5:'2 Samuel 1–4; Romans 5',6:'2 Samuel 5–8; Romans 6',7:'2 Samuel 9–12; Romans 7',8:'2 Samuel 13–16; Romans 8',9:'2 Samuel 17–20; Romans 9',10:'2 Samuel 21–24; Romans 10',11:'1 Kings 1–4; Romans 11',12:'1 Kings 5–8; Romans 12',13:'1 Kings 9–12; Romans 13',14:'1 Kings 13–16; Romans 14',15:'1 Kings 17–20; Romans 15',16:'1 Kings 21–22; Romans 16',17:'2 Kings 1–4; 1 Corinthians 1',18:'2 Kings 5–8; 1 Corinthians 2',19:'2 Kings 9–12; 1 Corinthians 3',20:'2 Kings 13–16; 1 Corinthians 4',21:'2 Kings 17–20; 1 Corinthians 5',22:'2 Kings 21–25; 1 Corinthians 6',23:'1 Chronicles 1–4; 1 Corinthians 7',24:'1 Chronicles 5–8; 1 Corinthians 8',25:'1 Chronicles 9–12; 1 Corinthians 9',26:'1 Chronicles 13–16; 1 Corinthians 10',27:'1 Chronicles 17–20; 1 Corinthians 11',28:'1 Chronicles 21–24; 1 Corinthians 12',29:'1 Chronicles 25–29; 1 Corinthians 13',30:'2 Chronicles 1–4; 1 Corinthians 14',31:'2 Chronicles 5–9; 1 Corinthians 15',32:'2 Chronicles 10–13; 1 Corinthians 16',33:'2 Chronicles 14–17; 2 Corinthians 1',34:'2 Chronicles 18–21; 2 Corinthians 2',35:'2 Chronicles 22–25; 2 Corinthians 3',36:'2 Chronicles 26–29; 2 Corinthians 4',37:'2 Chronicles 30–33; 2 Corinthians 5',38:'2 Chronicles 34–36; 2 Corinthians 6',39:'Ezra 1–4; 2 Corinthians 7',40:'Ezra 5–8; 2 Corinthians 8',41:'Ezra 9–10; 2 Corinthians 9',42:'Nehemiah 1–4; 2 Corinthians 10',43:'Nehemiah 5–8; 2 Corinthians 11',44:'Nehemiah 9–13; 2 Corinthians 12',45:'Esther 1–5; 2 Corinthians 13',46:'Esther 6–10; Galatians 1',47:'Job 1–5; Galatians 2',48:'Job 6–10; Galatians 3',49:'Job 11–15; Galatians 4',50:'Job 16–20; Galatians 5',51:'Job 21–25; Galatians 6',52:'Job 26–30; Ephesians 1',53:'Job 31–35; Ephesians 2',54:'Job 36–42; Ephesians 3',55:'Psalms 1–10; Ephesians 4',56:'Psalms 11–20; Ephesians 5',57:'Psalms 21–30; Ephesians 6',58:'Psalms 31–40; Philippians 1',59:'Psalms 41–50; Philippians 2',60:'Psalms 51–75; Philippians 3',61:'Psalms 76–100; Philippians 4',62:'Psalms 101–125; Colossians 1',63:'Psalms 126–150; Colossians 2',64:'Proverbs 1–10; Colossians 3',65:'Proverbs 11–20; Colossians 4',66:'Proverbs 21–31; 1 Thessalonians 1',67:'Ecclesiastes 1–6; 1 Thessalonians 2',68:'Ecclesiastes 7–12; 1 Thessalonians 3',69:'Song of Songs; 1 Thessalonians 4',70:'Isaiah 1–6; 1 Thessalonians 5',71:'Isaiah 7–12; 2 Thessalonians 1',72:'Isaiah 13–18; 2 Thessalonians 2',73:'Isaiah 19–24; 2 Thessalonians 3',74:'Isaiah 25–30; 1 Timothy 1',75:'Isaiah 31–36; 1 Timothy 2',76:'Isaiah 37–42; 1 Timothy 3',77:'Isaiah 43–48; 1 Timothy 4',78:'Isaiah 49–54; 1 Timothy 5',79:'Isaiah 55–60; 1 Timothy 6',80:'Isaiah 61–66; 2 Timothy 1',81:'Jeremiah 1–6; 2 Timothy 2',82:'Jeremiah 7–12; 2 Timothy 3',83:'Jeremiah 13–18; 2 Timothy 4',84:'Jeremiah 19–24; Titus',85:'Jeremiah 25–30; Philemon',86:'Jeremiah 31–36; Hebrews 1',87:'Jeremiah 37–42; Hebrews 2',88:'Jeremiah 43–48; Hebrews 3',89:'Jeremiah 49–52; Hebrews 4',90:'Lamentations; Hebrews 5',91:'Ezekiel 1–6; Hebrews 6',92:'Ezekiel 7–12; Hebrews 7',93:'Ezekiel 13–18; Hebrews 8',94:'Ezekiel 19–24; Hebrews 9',95:'Ezekiel 25–30; Hebrews 10',96:'Ezekiel 31–36; Hebrews 11',97:'Ezekiel 37–42; Hebrews 12',98:'Ezekiel 43–48; Hebrews 13',99:'Daniel 1–6; James',100:'Daniel 7–12; 1 Peter 1',101:'Hosea 1–6; 1 Peter 2',102:'Hosea 7–14; 1 Peter 3',103:'Joel; 1 Peter 4',104:'Amos 1–5; 1 Peter 5',105:'Amos 6–9; 2 Peter 1',106:'Obadiah; Jonah; 2 Peter 2',107:'Micah 1–7; 2 Peter 3',108:'Nahum; Habakkuk; 1 John 1',109:'Zephaniah; Haggai; 1 John 2',110:'Zechariah 1–7; 1 John 3',111:'Zechariah 8–14; 1 John 4',112:'Malachi; 1 John 5',113:'Revelation 1–3',114:'Revelation 4–6',115:'Revelation 7–9',116:'Revelation 10–12',117:'Revelation 13–15',118:'Revelation 16–18',119:'Revelation 19–22'
+        }
+      }
+    };
+
+    const plan = plans[user] || plans.wumi;
+    const totalDays = Object.keys(plan.chapters).length;
+    const storageKey = `bibleProgress_${user}`;
+    const dateKey = `bibleDates_${user}`;
+
+    const container = document.getElementById('days');
+    const progressBar = document.getElementById('progressBar');
+    const completedCountEl = document.getElementById('completedCount');
+    const streakCountEl = document.getElementById('streakCount');
+
+    function load(k){ return JSON.parse(localStorage.getItem(k)) || {}; }
+    function save(k,v){ localStorage.setItem(k, JSON.stringify(v)); }
+
+    const progress = load(storageKey);
+    const dates = load(dateKey);
+
+    function calcStreak(){
+      const vals = Object.values(dates).sort();
+      let streak=0; let d=new Date(); d.setHours(0,0,0,0);
+      for(let i=vals.length-1;i>=0;i--){ const x=new Date(vals[i]); x.setHours(0,0,0,0); if((d-x)/(86400000)===streak) streak++; else break; }
+      return streak;
+    }
+
+    function update(){
+      const done = Object.values(progress).filter(Boolean).length;
+      completedCountEl.textContent = done;
+      progressBar.style.width = Math.round((done/totalDays)*100)+'%';
+      streakCountEl.textContent = calcStreak();
+    }
+
+    for(let day=1; day<=totalDays; day++){
+      const div=document.createElement('div'); div.className='day';
+      const cb=document.createElement('input'); cb.type='checkbox'; cb.checked=!!progress[day];
+      const c=document.createElement('div'); const l=document.createElement('span'); l.textContent='Day '+day;
+      const ch=document.createElement('div'); ch.className='chapters'; ch.textContent=plan.chapters[day];
+      c.appendChild(l); c.appendChild(ch);
+      if(cb.checked) div.classList.add('completed');
+      cb.onchange=()=>{ progress[day]=cb.checked; if(cb.checked) dates[day]=new Date().toISOString(); else delete dates[day]; save(storageKey,progress); save(dateKey,dates); div.classList.toggle('completed',cb.checked); update(); };
+      div.appendChild(cb); div.appendChild(c); container.appendChild(div);
+    }
+
+    update();
+  </script>
+</body>
+</html>
